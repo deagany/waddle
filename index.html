@@ -368,6 +368,7 @@ nav.tabs a span{position:relative}
 <dialog id="dlg-discover"><div class="sheet">
   <div class="sheet-h"><h2>Where to ride</h2><button class="round" data-close aria-label="Close"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <p class="note" style="margin:0">Ranked from the live forecast. Snow quality is an estimate, not a resort report.</p>
+  <div class="seg" id="disc-scope" role="group" aria-label="Which resorts to rank" style="margin-top:14px"><button data-scope="world">World</button><button data-scope="near">Near me</button><button data-scope="favs">Favorites</button></div>
   <div class="list" id="discover"></div>
 </div></dialog>
 
@@ -643,7 +644,7 @@ nav.tabs a span{position:relative}
     overlay: 'snow', mode: 'new',
     theme: 'auto', last: null, level: 'mid', mapWin: 72,
     advMin: 'advisory', advCats: { weather: true, road: true, avalanche: true }, advSeen: {},
-    recent: [], cmpMode: 'absolute', cmpWeights: null, cmpPrefs: ['deep'], cmpSaved: [],
+    discScope: 'world', recent: [], cmpMode: 'absolute', cmpWeights: null, cmpPrefs: ['deep'], cmpSaved: [],
   };
   const Store = {
     data: Object.assign({}, defaults),
@@ -3315,8 +3316,28 @@ nav.tabs a span{position:relative}
       const on = SA.Compare.has(r.id);
       return `<div class="rrow"><button data-id="${r.id}"><span class="nm"><b>${esc(r.name)}</b><small>${esc(extra || ((r.subdiv ? r.subdiv + ', ' : '') + r.country))}</small></span><span class="v num">${esc(v)}<small>${esc(sub || '')}</small></span></button><button class="mini ${on ? 'on' : ''}" data-cmp="${r.id}" aria-label="${on ? 'Remove from' : 'Add to'} comparison">${on ? '✓' : '+'}</button></div>`;
     },
+    // resorts ranked in Where to ride: everywhere, within 300 miles of home, or favorites only
+    NEAR_KM: 483,
+    scopePool(scope) {
+      const st = Store.data;
+      if (scope === 'favs') return st.favorites.map(id => SA.resortById[id]).filter(Boolean);
+      if (scope === 'near') return st.home ? SA.RESORTS.filter(r => (!SA.passesDir || SA.passesDir(r)) && Snow.haversine(st.home.lat, st.home.lon, r.lat, r.lon) <= this.NEAR_KM) : [];
+      return SA.RESORTS;
+    },
+    locate(note, done) {
+      if (!navigator.geolocation) { note.textContent = 'This browser does not offer location. Pick a home resort in Settings instead.'; return; }
+      note.textContent = 'Asking your browser for your location…';
+      navigator.geolocation.getCurrentPosition(
+        p => { Store.set('home', { lat: p.coords.latitude, lon: p.coords.longitude, label: 'your location' }); done(); },
+        () => { note.textContent = 'Location was blocked or unavailable. Pick a home resort in Settings instead.'; }, { timeout: 10000, maximumAge: 600000 });
+    },
     discover() {
-      const st = Store.data, rows = SA.RESORTS.map(r => ({ r, s: Data.series(r.id) })).filter(o => o.s), el = $('discover');
+      const st = Store.data, el = $('discover'), scope = st.discScope || 'world', pool = this.scopePool(scope);
+      document.querySelectorAll('#disc-scope button').forEach(b => { const on = b.dataset.scope === scope; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+      if (scope === 'near' && !st.home) { el.innerHTML = '<div class="empty" style="margin-top:14px;border:0">Waddle needs a starting point to find resorts near you. It stays on this device.<div class="row" style="margin-top:12px"><span class="btn" role="button" tabindex="0" data-locate>Use my location</span></div><p class="note" id="disc-note">You can also pick a home resort in Settings.</p></div>'; return; }
+      if (scope === 'favs' && !pool.length) { el.innerHTML = '<div class="empty" style="margin-top:14px;border:0">No favorites yet. Open a resort and press the star to rank it here.</div>'; return; }
+      if (scope !== 'world') { const want = pool.filter(r => !Data.series(r.id) && !Data.inflight[r.id] && !(this.scopeTried = this.scopeTried || new Set()).has(r.id)).sort((a, b) => b.size - a.size).slice(0, 25); if (want.length) { want.forEach(r => this.scopeTried.add(r.id)); Data.loadOverview(want); } }
+      const rows = pool.map(r => ({ r, s: Data.series(r.id) })).filter(o => o.s);
       if (!rows.length) { el.innerHTML = `<div class="empty" style="margin-top:14px">${Data.status.state === 'loading' ? 'Rankings appear as soon as the first forecasts arrive.' : 'Rankings need live forecast data, and none could be loaded.'}</div>`; return; }
       const sec = (title, list, empty) => `<h3>${title}</h3>` + (list.length ? list.join('') : `<div class="empty">${empty}</div>`);
       const top = (arr, n) => arr.sort((a, b) => b.k - a.k).slice(0, n || 5).map(o => this.row(...o.h));
@@ -3327,7 +3348,7 @@ nav.tabs a span{position:relative}
         const sc = Snow.rideScore(s, x, 'powder', st.windSens), fresh = nearest(s.fresh, x) || 0;
         if (sc >= 50) a.push({ k: sc + Math.min(20, fresh), h: [r, U.snow(fresh), 'fresh on top', r.country + ' · ' + TYPES[ty].short] });
       }
-      out.push(sec('Best powder today', top(a), 'No resort has fresh powder on the surface right now.'));
+      out.push(sec('Best powder today', top(a), scope === 'world' ? 'No resort has fresh powder on the surface right now.' : 'None of these has fresh powder on the surface right now.'));
       a = [];
       for (const { r, s } of rows) {
         const x = ix(s, S.now); let best = 0, when = 0;
@@ -3337,13 +3358,13 @@ nav.tabs a span{position:relative}
       out.push(sec('Biggest upcoming storms', top(a), 'No 24-hour total of 10 cm or more in the 7-day forecast.'));
       a = [];
       for (const { r, s } of rows) { const x = ix(s, S.now), v = sum(s.est, x, x + 168) || 0; if (v >= 1) a.push({ k: v, h: [r, U.snow(v), '7 days', r.country] }); }
-      out.push(sec('Most snow this week', top(a), 'No snowfall in the 7-day forecast for any resort.'));
+      out.push(sec('Most snow this week', top(a), scope === 'world' ? 'No snowfall in the 7-day forecast for any resort.' : 'No snowfall in the 7-day forecast for these.'));
       a = [];
-      if (st.home) {
+      if (scope === 'world' && st.home) {
         const near = rows.map(o => ({ ...o, d: Snow.haversine(st.home.lat, st.home.lon, o.r.lat, o.r.lon) })).sort((p, q) => p.d - q.d).slice(0, 12);
         for (const { r, s, d } of near) { const x = ix(s, S.now), sc = Snow.rideScore(s, x, st.style, st.windSens); if (sc != null) a.push({ k: sc, h: [r, String(sc), 'score now', r.country + ' · ' + U.dist(d) + ' away'] }); }
       }
-      out.push(sec('Best resorts nearby', top(a), st.home ? 'No scored resorts yet.' : 'Set a home location in Settings to see this list.'));
+      if (scope === 'world') out.push(sec('Best resorts nearby', top(a), st.home ? 'No scored resorts yet.' : 'Set a home location in Settings to see this list.'));
       a = [];
       for (const { r, s } of rows) {
         let best = null;
@@ -3438,6 +3459,9 @@ nav.tabs a span{position:relative}
       const openSettings = () => { this.settingsLabels(); $('dlg-settings').showModal(); };
       $('menubtn').addEventListener('click', openSettings); $('fc-menu').addEventListener('click', openSettings);
       $('filterbtn').addEventListener('click', () => { this.filterLabels(); $('dlg-filters').showModal(); });
+      $('disc-scope').addEventListener('click', e => { const b = e.target.closest('[data-scope]'); if (b) { Store.set('discScope', b.dataset.scope); SA.haptic(6); this.discover(); } });
+      $('discover').addEventListener('click', e => { if (e.target.closest('[data-locate]')) this.locate($('disc-note'), () => this.discover()); });
+      $('discover').addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.closest('[data-locate]')) { e.preventDefault(); this.locate($('disc-note'), () => this.discover()); } });
       $('discoverbtn').addEventListener('click', () => { this.discover(); $('dlg-discover').showModal(); });
       SA.Compare.bind();
       $('fc-cmp').addEventListener('click', () => { if (!F.r) return; SA.Compare.toggle(F.r.id); const on = SA.Compare.has(F.r.id); $('fc-cmp').classList.toggle('on', on); $('fc-cmp').setAttribute('aria-pressed', on); this.compareTray(); });
