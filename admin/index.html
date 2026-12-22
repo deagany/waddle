@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Waddle · costs and cache</title>
+<meta name="robots" content="noindex">
+<style>
+:root{--bg:#f5f8ff;--s:#fff;--line:#dde3f6;--t:#141a4d;--m:#5b6494;--a:#ff6a45;font-family:'Nunito Sans',system-ui,sans-serif;color:var(--t);background:var(--bg)}
+@media (prefers-color-scheme:dark){:root{--bg:#0e1136;--s:#181c50;--line:#2e3478;--t:#eef1ff;--m:#a6aedb}}
+body{margin:0;padding:24px;max-width:1100px;margin:auto}h1,h2{font-family:Fredoka,system-ui,sans-serif;font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}.card{background:var(--s);border:1px solid var(--line);border-radius:18px;padding:14px 16px}
+.card b{display:block;font:600 28px Fredoka,system-ui,sans-serif}.card small,.m{color:var(--m)}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line)}
+input,button{font:inherit;padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:var(--s);color:var(--t)}button{background:var(--a);color:#3a1206;border:0;font-weight:700}
+.tag{display:inline-block;padding:2px 8px;border-radius:999px;background:var(--line);font-size:12px;font-weight:700}
+</style></head><body>
+<h1>Waddle · costs and cache</h1>
+<p class="m">Internal. Measured numbers come from the database. Rows marked <span class="tag">projection</span> are estimates and say how they were made.</p>
+<form id="f"><input id="api" placeholder="https://YOUR-PROJECT.supabase.co/functions/v1" size="44"> <input id="tok" type="password" placeholder="Admin token"> <button>Load</button></form>
+<div id="out"></div>
+<h2>Cost simulator <span class="tag">projection</span></h2>
+<p class="m">Change the assumptions in <code>server/shared/cost-model.mjs</code> or paste a JSON override here.</p>
+<textarea id="cfg" rows="4" style="width:100%;border-radius:12px;padding:10px;background:var(--s);color:var(--t);border:1px solid var(--line)" placeholder='{"behaviour":{"gridSharing":1.5}}'></textarea>
+<button id="sim">Run</button><div id="simout"></div>
+<script type="module">
+import { DEFAULTS, report } from '../shared/cost-model.mjs';
+const $ = id => document.getElementById(id), n = x => x == null ? '—' : Number(x).toLocaleString(), esc = s => String(s ?? '').replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
+$('api').value = localStorage.waddleApi || 'https://vllqvmhwbgqfkpubiruj.supabase.co/functions/v1'; 
+$('f').onsubmit = async e => {
+  e.preventDefault(); localStorage.waddleApi = $('api').value;
+  try {
+    const r = await fetch($('api').value.replace(/\/$/, '') + '/admin', { headers: { authorization: 'Bearer ' + $('tok').value } });
+    if (!r.ok) throw new Error('HTTP ' + r.status); const j = await r.json(), M = j.measured, E = j.estimates;
+    const card = (l, v, s) => `<div class="card"><small>${l}</small><b>${v}</b><small>${s || ''}</small></div>`;
+    $('out').innerHTML = `<h2>Today</h2><div class="grid">
+      ${card('Provider HTTP requests', n(M.today.requests))}${card('Provider billing units', n(Math.round(M.today.units * 10) / 10), 'what Open-Meteo counts')}
+      ${card('Cache hit rate', M.cacheHitRate == null ? '—' : Math.round(M.cacheHitRate * 100) + '%', n(M.today.hits) + ' hits · ' + n(M.today.misses) + ' misses')}
+      ${card('Deduplicated', n(M.today.deduped), 'callers that waited for another refresh')}${card('Errors', n(M.today.errors))}
+      ${card('Database', (M.dbBytes / 1e6).toFixed(0) + ' MB', n(M.cacheRows) + ' cached forecasts')}${card('Active forecast cells', n(M.activeGridCells))}
+      ${card('Resorts', n(M.directory.resorts), n(M.directory.active_dir) + ' marked operating')}</div>
+      <h2>This month</h2><div class="grid">${card('Units month to date', n(Math.round(E.monthToDateUnits)))}${card('Projected units <span class="tag">projection</span>', n(E.projectedMonthUnits && Math.round(E.projectedMonthUnits)), 'linear from month to date')}
+      ${card('Projected spend <span class="tag">projection</span>', E.projectedMonthUSD == null ? 'not priced' : '$' + E.projectedMonthUSD.toFixed(2), esc(E.note))}
+      ${card('Budget', j.budget ? '$' + j.budget.amount_usd : 'not set', (j.budgetEvents || []).map(b => Math.round(b.level * 100) + '%: ' + esc(b.action)).join('<br>'))}</div>
+      <h2>Demand tiers</h2><p>${M.demandTiers.map(t => `<span class="tag">${t.tier} ${n(t.n)}</span>`).join(' ') || '<span class="m">No demand recorded yet.</span>'}</p>
+      <h2>Most viewed resorts</h2><table><tr><th>Resort</th><th>7 days</th><th>24 h</th><th>Tier</th></tr>${M.topResorts.map(r => `<tr><td>${esc(r.name)}</td><td>${r.views_7d}</td><td>${r.views_24h}</td><td>${r.tier}</td></tr>`).join('')}</table>
+      <h2>Providers</h2><table><tr><th>Provider</th><th>Unit</th><th>Free / month</th><th>Price per unit</th><th>Commercial use</th><th>Source</th></tr>${j.pricing.map(p => `<tr><td>${p.provider}</td><td>${esc(p.unit)}</td><td>${n(p.free_units_month)}</td><td>${p.price_per_unit == null ? 'not entered' : '$' + p.price_per_unit}</td><td>${p.commercial_ok == null ? 'unconfirmed' : p.commercial_ok ? 'yes' : 'no'}</td><td><a href="${esc(p.source_url)}">${esc(p.checked_at)}</a></td></tr>`).join('')}</table>
+      <p class="m">${esc(M.avgRequestsPerUserNote)}</p>`;
+  } catch (err) { $('out').innerHTML = '<p>Could not load: ' + esc(err.message) + '</p>'; }
+};
+const sim = () => {
+  let cfg = DEFAULTS; try { if ($('cfg').value.trim()) { const o = JSON.parse($('cfg').value); cfg = { ...DEFAULTS, ...o, behaviour: { ...DEFAULTS.behaviour, ...(o.behaviour || {}) } }; } } catch (e) { $('simout').textContent = 'Bad JSON'; return; }
+  const R = report(cfg);
+  $('simout').innerHTML = '<table><tr><th>Scenario</th><th>Lookups</th><th>Units</th><th>Fewer than A</th></tr>' + R.scenarios.map(s => `<tr><td>${s.id} · ${s.label}</td><td>${n(s.lookups)}</td><td>${n(Math.round(s.units))}</td><td>${(s.reductionVsA * 100).toFixed(1)}%</td></tr>`).join('') + '</table><br>' +
+    '<table><tr><th>MAU</th><th>Units</th><th>Open-Meteo plan</th><th>Platform</th><th>Platform $</th><th>Open-Meteo $</th></tr>' + R.byMAU.map(m => `<tr><td>${n(m.mau)}</td><td>${n(m.providerUnits)}</td><td>${m.providerPlan}</td><td>${m.platformPlan}</td><td>$${m.platformUSD.toFixed(2)}</td><td>${m.providerUSD == null ? 'not published' : '$' + m.providerUSD}</td></tr>`).join('') + '</table>';
+};
+$('sim').onclick = sim; sim();
+</script></body></html>
