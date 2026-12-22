@@ -1,0 +1,33 @@
+/* Ski regions, towns and aliases used by search, the region switcher and Discover.
+   Boxes are [west, south, east, north] in degrees and are hand-drawn, approximate view areas. */
+(function (SA) {
+  const R = (id, name, cont, box, alias) => ({ id, name, cont, box, alias: alias || '' });
+  SA.SKI_REGIONS = [
+    R('tahoe', 'Lake Tahoe', 'na', [-120.55, 38.55, -119.75, 39.5], 'tahoe north tahoe south tahoe'), R('mammoth', 'Eastern Sierra', 'na', [-119.4, 37.4, -118.7, 38], 'mammoth sierra nevada'),
+    R('socal', 'Southern California', 'na', [-118.1, 33.9, -116.6, 34.6], 'big bear socal'), R('colorado', 'Colorado Rockies', 'na', [-107.4, 37.2, -105.2, 40.7], 'colorado summit county vail'),
+    R('utah', 'Utah Wasatch', 'na', [-112.1, 40.3, -111.2, 41.5], 'utah wasatch cottonwood park city'), R('tetons', 'Tetons and Yellowstone', 'na', [-111.8, 43, -109.8, 45.6], 'jackson hole tetons big sky wyoming montana'),
+    R('idaho', 'Idaho', 'na', [-117.2, 43, -113.6, 48.7], 'sun valley idaho panhandle'), R('cascades', 'Cascades', 'na', [-122.6, 42.8, -120.2, 48.95], 'cascades washington oregon mt hood baker'),
+    R('newmexico', 'New Mexico', 'na', [-106.9, 32.8, -104.9, 36.95], 'taos'), R('coastbc', 'Coast Mountains, BC', 'na', [-123.6, 49.2, -122.2, 50.5], 'whistler vancouver sea to sky'),
+    R('interiorbc', 'Interior British Columbia', 'na', [-120.2, 49, -115.6, 51.6], 'british columbia powder highway revelstoke kootenays okanagan'), R('banff', 'Canadian Rockies', 'na', [-118.4, 50.9, -114.9, 53.1], 'banff alberta jasper lake louise'),
+    R('quebec', 'Québec', 'na', [-75.2, 45.1, -70.4, 47.4], 'quebec tremblant laurentians'), R('newengland', 'New England', 'na', [-73.4, 42.7, -70, 45.2], 'vermont new hampshire maine east coast'), R('alaska', 'Southcentral Alaska', 'na', [-150.3, 60.6, -148.4, 61.7], 'alaska alyeska'),
+    R('frenchalps', 'French Alps', 'eu', [5.7, 44.4, 7.1, 46.4], 'french alps savoie chamonix three valleys tarentaise'), R('swissalps', 'Swiss Alps', 'eu', [6.8, 45.85, 10.3, 47.1], 'swiss alps valais engadin zermatt'), R('tyrol', 'Austrian Alps', 'eu', [9.8, 46.7, 13.7, 47.7], 'austrian alps tyrol tirol arlberg salzburg'),
+    R('dolomites', 'Dolomites', 'eu', [10.6, 45.9, 12.5, 47], 'dolomites south tyrol italy alto adige'), R('piedmont', 'Aosta and Piedmont', 'eu', [6.6, 44.9, 8.1, 46], 'aosta italy western italian alps'), R('bavaria', 'Bavarian Alps', 'eu', [10.1, 47.3, 13.1, 47.8], 'germany bavaria garmisch'),
+    R('pyrenees', 'Pyrenees', 'eu', [-0.8, 42.2, 2.4, 43], 'pyrenees andorra spain'), R('norway', 'Southern Norway', 'eu', [6, 59.4, 11.6, 62], 'norway hemsedal trysil'), R('sweden', 'Jämtland and Dalarna', 'eu', [12, 60.9, 14.8, 63.8], 'sweden are åre salen'), R('lapland', 'Lapland', 'eu', [17.8, 66.3, 27.5, 69], 'finland lapland levi riksgransen'),
+    R('tatras', 'Tatras', 'eu', [18.9, 48.8, 20.6, 49.6], 'slovakia poland zakopane jasna'), R('caucasus', 'Caucasus', 'as', [39.8, 41.3, 45, 43.8], 'georgia gudauri caucasus'),
+    R('hokkaido', 'Hokkaido', 'as', [140.2, 42.5, 143.3, 44.1], 'hokkaido niseko sapporo furano japan'), R('nagano', 'Nagano and Niigata', 'as', [137.4, 35.9, 139.2, 37.3], 'honshu hakuba nagano yuzawa japan alps'), R('tohoku', 'Tohoku', 'as', [139.6, 37.4, 141.3, 40.9], 'tohoku zao appi japan'), R('gangwon', 'Gangwon', 'as', [127.3, 37.1, 129, 38.2], 'korea pyeongchang'),
+    R('southisland', 'New Zealand South Island', 'oc', [168.4, -45.2, 172.2, -43], 'new zealand queenstown wanaka canterbury'), R('northisland', 'New Zealand North Island', 'oc', [175.2, -39.6, 176, -39], 'ruapehu'), R('snowymts', 'Australian Alps', 'oc', [146.1, -37.3, 148.7, -36], 'australia thredbo perisher victoria'),
+    R('andes', 'Central Andes', 'sa', [-71.2, -35.4, -69.4, -32.6], 'chile portillo las lenas argentina santiago'), R('patagonia', 'Patagonia', 'sa', [-73, -42, -70.6, -38.5], 'bariloche patagonia'),
+  ];
+  SA.CONTINENTS = { na: 'North America', eu: 'Europe', as: 'Asia', oc: 'Oceania', sa: 'South America', af: 'Africa' };
+  const EU = 'AD AL AT BA BE BG BY CH CY CZ DE DK EE ES FI FR GB GL GR HR HU IE IS IT LI LT LV ME MK NL NO PL PT RO RS SE SI SK UA XK LU MD'.split(' ');
+  SA.contOf = r => { const c = r.cc; if (!c) return { na: 'na', eu: 'eu', jp: 'as', kr: 'as', sa: 'sa', oc: 'oc' }[r.region] || 'as'; if (c === 'US' || c === 'CA' || c === 'MX') return 'na'; if ('AR CL BO BR VE PE CO EC'.includes(c)) return 'sa'; if (c === 'AU' || c === 'NZ') return 'oc'; if ('ZA LS MA DZ EG'.includes(c)) return 'af'; if (c === 'RU') return r.lon < 60 ? 'eu' : 'as'; return EU.includes(c) ? 'eu' : 'as'; };
+  // gateway towns: [name, lat, lon]
+  SA.TOWNS = [['Reno', 39.53, -119.81], ['Truckee', 39.33, -120.18], ['Sacramento', 38.58, -121.49], ['South Lake Tahoe', 38.94, -119.98], ['San Francisco', 37.77, -122.42], ['Los Angeles', 34.05, -118.24], ['Denver', 39.74, -104.99], ['Salt Lake City', 40.76, -111.89], ['Boise', 43.62, -116.2], ['Bozeman', 45.68, -111.04], ['Jackson', 43.48, -110.76], ['Seattle', 47.61, -122.33], ['Portland', 45.52, -122.68], ['Bend', 44.06, -121.31], ['Santa Fe', 35.69, -105.94], ['Flagstaff', 35.2, -111.65], ['Vancouver', 49.28, -123.12], ['Kelowna', 49.89, -119.5], ['Calgary', 51.05, -114.07], ['Montréal', 45.5, -73.57], ['Québec City', 46.81, -71.21], ['Boston', 42.36, -71.06], ['Burlington', 44.48, -73.21], ['New York', 40.71, -74.01], ['Anchorage', 61.22, -149.9],
+    ['Geneva', 46.2, 6.14], ['Grenoble', 45.19, 5.72], ['Lyon', 45.76, 4.84], ['Zürich', 47.38, 8.54], ['Innsbruck', 47.27, 11.39], ['Salzburg', 47.81, 13.06], ['Munich', 48.14, 11.58], ['Milan', 45.46, 9.19], ['Turin', 45.07, 7.69], ['Bolzano', 46.5, 11.35], ['Oslo', 59.91, 10.75], ['Sapporo', 43.06, 141.35], ['Tokyo', 35.68, 139.69], ['Nagano', 36.65, 138.18], ['Seoul', 37.57, 126.98], ['Queenstown', -45.03, 168.66], ['Christchurch', -43.53, 172.64], ['Melbourne', -37.81, 144.96], ['Santiago', -33.45, -70.67], ['Bariloche', -41.13, -71.31]];
+  // former and common names: alias -> resort id
+  SA.ALIASES = { 'squaw valley': 'palisades', squaw: 'palisades', 'alpine meadows': 'palisades', blackcomb: 'whistler', 'sierra at tahoe': 'sierraattahoe', 'the canyons': 'parkcity', canyons: 'parkcity', 'hirafu': 'niseko', 'annupuri': 'niseko', 'abasin': 'abasin', 'a basin': 'abasin' };
+  const inBox = (r, b) => r.lon >= b[0] && r.lon <= b[2] && r.lat >= b[1] && r.lat <= b[3];
+  SA.inBox = inBox;
+  SA.regionOf = r => SA.SKI_REGIONS.filter(g => inBox(r, g.box)).sort((a, b) => (a.box[2] - a.box[0]) * (a.box[3] - a.box[1]) - (b.box[2] - b.box[0]) * (b.box[3] - b.box[1]))[0] || null;
+  SA.placeOf = r => (r.subdiv && r.subdiv !== r.country ? r.subdiv + ', ' : '') + r.country;
+})(window.SA = window.SA || {});

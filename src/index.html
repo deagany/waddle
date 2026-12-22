@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f7f9ff">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0e1330">
+<meta name="description" content="Where is it snowing, how much is coming, and where should you ride? Snow forecasts for ski resorts worldwide.">
+<title>Waddle</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito+Sans:opsz,wght@6..12,500;6..12,700;6..12,800&display=swap" rel="stylesheet">
+<!--CSS-->
+</head>
+<body>
+<a class="skip" href="#main-content" id="skip">Skip to content</a>
+<header>
+  <div class="brand" aria-label="Waddle"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="16" fill="#74c4fb"/><path d="M0 26h32v6H0z" fill="#fff"/><ellipse cx="13" cy="19" rx="6.5" ry="8.5" fill="#243267"/><ellipse cx="12" cy="20.5" rx="4" ry="5.8" fill="#fbf1e2"/><circle cx="11" cy="14.5" r="1" fill="#243267"/><path d="M8 16l-4.5-1 4.5-1.6z" fill="#ff7a3d"/><rect x="22" y="9" width="6" height="18" rx="3" fill="#0e7f8e"/></svg><span>Waddle</span></div>
+  <button class="round ghost" id="menubtn" aria-label="Settings and about"><i data-i="dots"></i></button>
+</header>
+
+<main id="main-content" tabindex="-1">
+  <section class="view" id="v-explore" aria-label="Explore">
+    <h1 class="sr">Explore ski resorts</h1>
+    <canvas id="map" role="img" aria-label="Map of ski resorts. The same resorts are available as a list."></canvas>
+    <div class="extop">
+      <div class="exbar">
+        <button class="pillbtn" id="searchbtn"><i data-i="search"></i>Search resorts or regions</button>
+        <button class="pillbtn" id="filterbtn" aria-label="Filters"><i data-i="filter"></i><span id="filterlbl"></span></button>
+      </div>
+      <div class="exlayer"><button class="pillbtn" id="layerbtn" aria-haspopup="dialog"></button><button id="updated" aria-label="Data details"></button></div>
+      <div id="status" role="status" hidden></div>
+    </div>
+    <div class="exbot" id="exbot">
+      <div id="mapcredit"><span></span></div>
+      <div class="mapctl" role="group" aria-label="Map controls">
+        <button id="ctl-list" aria-label="List resorts in view"><i data-i="list"></i></button>
+        <button id="ctl-region" aria-label="Go to a region, favorites or home"><i data-i="globe"></i></button>
+        <button id="ctl-locate" aria-label="Go to my location"><i data-i="locate"></i></button>
+      </div>
+    </div>
+    <ul class="sr-list" id="markerlist" aria-label="Resorts on the map"></ul>
+    <div id="preview" role="region" aria-label="Selected resort"></div>
+  </section>
+
+  <section class="view scrolly" id="v-discover" aria-label="Discover"><div class="page">
+    <div class="page-h"><h1>Where to ride</h1></div>
+    <div class="seg" id="disc-scope" role="group" aria-label="Which resorts to rank"><button data-scope="world">World</button><button data-scope="near">Near me</button><button data-scope="favs">Favorites</button></div>
+    <div id="disc-body"></div>
+  </div></section>
+
+  <section class="view scrolly" id="v-forecast" aria-label="Forecast">
+    <div class="fc" id="fc" hidden>
+      <div class="fc-head">
+        <button id="fc-name" aria-label="Change resort"><h1></h1><span></span></button>
+        <button class="round" id="fc-fav" aria-label="Save to favorites"><i data-i="star" class="fillable"></i></button>
+        <button class="round" id="fc-alert" aria-label="Snowfall alerts"><i data-i="bell" class="fillable"></i></button>
+        <button class="round" id="fc-cmp" aria-label="Add to comparison" aria-pressed="false"><i data-i="compare" class="fillable"></i></button>
+        <button class="round" id="fc-menu" aria-label="Settings and about"><i data-i="dots"></i></button>
+      </div>
+      <div class="advbar"><button id="adv-pill" class="advpill" hidden></button></div>
+      <div class="scenewrap"><div class="scenebox"><canvas id="scene" role="img" aria-label="Snow depth scene"></canvas></div></div>
+      <div class="fc-bigw"><div class="fc-big"><div id="fc-num" class="num">–</div><div class="fc-side"><div id="fc-cap"></div>
+        <div class="qline"><i class="dot" id="fc-qdot"></i><span id="fc-q"></span><small id="fc-qsub"></small></div></div></div></div>
+      <div class="fc-timewrap">
+        <div class="fc-time"><div id="fc-when" class="num"></div>
+          <button class="round" id="play" aria-label="Play forecast"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path id="playicon" d="M8 5l11 7-11 7z"/></svg></button></div>
+        <div id="fc-depth"></div>
+        <canvas id="chart" tabindex="0" role="slider" aria-label="Forecast timeline. Use the arrow keys to move through time."></canvas>
+        <div class="ranges"><div class="seg" id="win" role="group" aria-label="Time range"><button data-w="now">Now</button><button data-w="24h">24h</button><button data-w="3d">3 days</button><button data-w="7d">7 days</button><button data-w="14d">14 days</button></div></div>
+      </div>
+      <div class="more" id="fc-more"></div>
+    </div>
+    <div id="fc-empty" hidden></div>
+  </section>
+
+  <section class="view scrolly" id="v-compare" aria-label="Compare"><div class="page cmp-page">
+    <div class="page-h"><h1>Compare</h1><span class="note" id="cmp-count"></span><button class="btn quiet" id="cmp-save">Save</button><button class="btn quiet" id="cmp-share">Share</button></div>
+    <div id="cmp-ctl">
+      <div class="cmp-controls">
+        <div class="seg" id="cmp-win" role="group" aria-label="Time range"><button data-w="now">Now</button><button data-w="24h">24h</button><button data-w="3d">3 days</button><button data-w="7d">7 days</button><button data-w="14d">14 days</button></div>
+        <button class="chip" id="cmp-diff" aria-pressed="false">Differences only</button>
+      </div>
+      <div class="cmp-timeline"><button class="round" id="cmp-play" aria-label="Play"><i data-i="play"></i></button><input type="range" id="cmp-slider" aria-label="Comparison time"><span class="note" id="cmp-time"></span></div>
+      <details class="cmp-opt"><summary>Time basis and units</summary><div class="cmp-controls" style="padding-bottom:10px">
+        <div class="seg" id="cmp-mode" role="group" aria-label="Time basis"><button data-m="absolute">Same moment</button><button data-m="local">Same local time</button></div>
+        <div class="seg" id="cmp-units" role="group" aria-label="Units"><button data-u="metric">cm · °C</button><button data-u="imperial">in · °F</button></div>
+      </div></details>
+    </div>
+    <div id="cmp-body"></div>
+    <div id="cmp-recs"></div>
+    <div id="cmp-saved"></div>
+  </div></section>
+
+  <section class="view scrolly" id="v-favorites" aria-label="Favorites"><div class="page" id="favpage"></div></section>
+</main>
+
+<nav class="tabs" aria-label="Sections">
+  <a href="#explore" data-v="explore"><i data-i="map"></i><span>Explore</span></a>
+  <a href="#discover" data-v="discover"><i data-i="flake"></i><span>Discover</span></a>
+  <a href="#forecast" data-v="forecast"><i data-i="mountain"></i><span>Forecast</span></a>
+  <a href="#compare" data-v="compare"><i data-i="compare"></i><span>Compare</span><b id="cmpbadge" class="badge" hidden></b></a>
+  <a href="#favorites" data-v="favorites"><i data-i="star"></i><span>Favorites</span><b id="alertbadge" class="badge" hidden></b></a>
+</nav>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<dialog id="dlg-search" aria-labelledby="dlg-search-t"><div class="sheet">
+  <div class="sheet-h"><h2 id="dlg-search-t">Find a resort</h2><button class="round ghost" data-close aria-label="Close"><i data-i="x"></i></button></div>
+  <div class="search"><i data-i="search"></i><input id="q" type="search" placeholder="Resort, region, town or country" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" aria-label="Search resorts and regions"><button class="round ghost" id="q-clear" aria-label="Clear search" hidden><i data-i="x"></i></button></div>
+  <div id="results" aria-live="polite"></div>
+</div></dialog>
+<dialog id="dlg-cmpk" aria-labelledby="cmpk-title"><div class="sheet">
+  <div class="sheet-h"><h2 id="cmpk-title">Add a resort</h2><button class="round ghost" data-close aria-label="Close"><i data-i="x"></i></button></div>
+  <div class="search"><i data-i="search"></i><input id="cmpk-q" type="search" placeholder="Search any ski area" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" aria-label="Search ski areas"><button class="round ghost" id="cmpk-clear" aria-label="Clear search" hidden><i data-i="x"></i></button></div>
+  <div id="cmpk-list"></div>
+</div></dialog>
+<dialog id="dlg-layer" aria-labelledby="dlg-layer-t"><div class="sheet">
+  <div class="sheet-h"><h2 id="dlg-layer-t">Map layer</h2><button class="round ghost" data-close aria-label="Close"><i data-i="x"></i></button></div>
+  <div class="grid3" id="overlay" role="group" aria-label="Measurement"></div>
+  <div class="lab">Time</div>
+  <div class="seg" id="mapwin" role="group" aria-label="Time"><button data-h="0">Now</button><button data-h="24">24h</button><button data-h="72">3 days</button><button data-h="168">7 days</button><button data-h="336" disabled>14 days</button></div>
+  <p class="note" id="legend" style="margin:12px 0 0"></p>
+  <div class="lab">Extras</div>
+  <label class="switch"><span>Seasonal snow<small>An illustration of a typical season, not live snow</small></span><input type="checkbox" id="lay-season"></label>
+  <label class="switch"><span>Day and night<small>Shades the part of the world where it is dark</small></span><input type="checkbox" id="lay-night"></label>
+</div></dialog>
+<dialog id="dlg-filters" aria-labelledby="dlg-filters-t"><div class="sheet">
+  <div class="sheet-h"><h2 id="dlg-filters-t">Map filters</h2><button class="round ghost" data-close aria-label="Close"><i data-i="x"></i></button></div>
+  <label for="f-snow">New snow in the chosen window: <span id="f-snow-v"></span></label>
+  <input id="f-snow" type="range" min="0" max="100" step="5" value="0">
+  <div class="lab">Estimated snow quality now</div>
+  <div class="chips" id="f-types"></div>
+  <div class="lab">Ski area type</div>
+  <div class="chips" id="f-kind"><button class="chip" data-k="alpine">Alpine resorts</button><button class="chip" data-k="hill">Local hills</button><button class="chip" data-k="nordic">Nordic</button><button class="chip" data-k="indoor">Indoor</button></div>
+  <div class="lab">Closed or abandoned ski areas</div>
+  <div class="seg" id="f-closed"><button data-c="hide">Hide</button><button data-c="show">Show</button></div>
+  <div class="lab">Advisories</div>
+  <div class="seg" id="f-adv"><button data-a="any">Any</button><button data-a="none">None found</button><button data-a="has">Has advisories</button></div>
+  <div class="row" style="margin-top:22px"><button class="btn quiet" id="f-reset">Reset</button><span class="note" id="f-count"></span></div>
+</div></dialog>
+<dialog id="dlg-region" aria-labelledby="dlg-region-t"><div class="sheet">
+  <div class="sheet-h"><h2 id="dlg-region-t">Go to</h2><button class="round ghost" data-close aria-label="Close"><i data-i="x"></i></button></div>
+  <div id="regions"></div>
+</div></dialog>
+<dialog id="dlg-list" aria-labelledby="dlg-list-t"><div class="sheet">
+  <div class="sheet-h"><h2 id="dlg-list-t">Resorts in view</h2><button class="round ghost" data-close aria-label="Close"><i data-i="x"></i></button></div>
+  <div id="viewlist"></div>
+</div></dialog>
+<dialog id="dlg-data" aria-labelledby="dlg-data-t"><div class="sheet">
+  <div class="sheet-h"><h2 id="dlg-data-t">About this data</h2><button class="round ghost" data-close aria-label="Close"><i data-i="x"></i></button></div>
+  <div id="datainfo"></div>
+</div></dialog>
+<dialog id="dlg-adv" aria-labelledby="adv-title"><div class="sheet">
+  <div class="sheet-h"><h2 id="adv-title">Advisories</h2><button class="round ghost" data-close aria-label="Close"><i data-i="x"></i></button></div>
+  <div id="adv-body"></div>
+</div></dialog>
+<dialog id="dlg-alert" aria-labelledby="al-title"><div class="sheet">
+  <div class="sheet-h"><h2 id="al-title">Snowfall alert</h2><button class="round ghost" data-close aria-label="Close"><i data-i="x"></i></button></div>
+  <form id="al-form">
+    <div class="row"><span>Flag when at least</span><input id="al-cm" type="number" min="1" step="1" inputmode="decimal" aria-label="Amount"><span id="al-unit"></span></div>
+    <div class="lab">is forecast within</div>
+    <div class="seg" id="al-h"><button type="button" data-h="24">24 h</button><button type="button" data-h="48" class="on">48 h</button><button type="button" data-h="72">72 h</button><button type="button" data-h="168">7 days</button></div>
+    <div class="row" style="margin-top:20px"><button class="btn" type="submit">Save alert</button><span class="note" id="al-msg"></span></div>
+  </form>
+  <p class="note">Alerts are forecast-based and checked when the app loads data. There are no notifications while the site is closed.</p>
+  <div id="al-list"></div>
+</div></dialog>
+<dialog id="dlg-settings" aria-labelledby="dlg-settings-t"><div class="sheet">
+  <div class="sheet-h"><h2 id="dlg-settings-t">Settings</h2><button class="round ghost" data-close aria-label="Close"><i data-i="x"></i></button></div>
+  <div class="lab">Units</div>
+  <div class="seg" id="set-units"><button data-u="metric">cm · m · °C</button><button data-u="imperial">in · ft · °F</button></div>
+  <div class="lab">Appearance</div>
+  <div class="seg" id="set-theme"><button data-t="auto">Auto</button><button data-t="light">Light</button><button data-t="dark">Dark</button></div>
+  <div class="lab">Ride style for scores</div>
+  <div class="seg" id="set-style"></div>
+  <label for="set-wind">Wind sensitivity: <span id="set-wind-v"></span></label>
+  <input id="set-wind" type="range" min="0" max="2" step="0.25">
+  <div class="lab">Flag new advisories at favorites from</div>
+  <div class="seg" id="set-advmin"><button data-m="advisory">Advisory</button><button data-m="warning">Warning</button><button data-m="critical">Critical</button></div>
+  <div class="chips" id="set-advcats" style="margin-top:10px"></div>
+  <div class="lab" id="set-home">Home, for nearby resorts</div>
+  <div class="row"><button class="btn quiet" id="locate">Use my location</button><select id="homepick" aria-label="Or pick a home resort"></select></div>
+  <div class="note" id="homenote" style="margin-top:8px"></div>
+  <div class="lab">About the data</div>
+  <div class="about">
+    <p>Forecasts come from <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>, adjusted to each resort's base, mid-mountain and summit elevation. Snow depth is a model value for a grid cell several kilometres wide, so real slopes can differ.</p>
+    <p>New-snow totals and snow quality are estimates computed in this app. Lift status, open terrain, official snow reports and webcams need each resort's own feed and are not connected. Resort coordinates and elevations are approximate.</p>
+    <p>The map shows terrain only. The optional Seasonal snow layer is an illustration based on latitude, elevation and the date. It is not snow data; the resort markers carry the forecast.</p>
+    <p>Map terrain is drawn from Mapzen Terrain Tiles, hosted by AWS Open Data. Borders, state lines, lakes, rivers, towns, highways and ranges are from Natural Earth.</p>
+    <p>Advisories: US weather alerts come from the National Weather Service, chain controls from Caltrans, and backcountry avalanche danger from regional avalanche centers through Avalanche.org. Notices marked Predicted are computed in this app from the forecast and are not official. Resort operations are not connected. A missing or expired advisory never means conditions are safe.</p>
+    <p>Ski areas, lifts and runs: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, <a href="https://openskimap.org/" target="_blank" rel="noopener">OpenSkiMap</a>, via openskistats; Open Database License. Waddle's directory is a derived database under the same licence. Mapped lifts and runs show what exists, not what is running today.</p>
+    <p>Data use: forecasts load only for popular resorts, your favorites and comparisons, resorts you open, and the largest visible resorts when you zoom into a region. Moving the timeline never downloads anything.</p>
+    <p>Waddle 0.05</p>
+  </div>
+</div></dialog>
+<!--JS-->
+</body>
+</html>
