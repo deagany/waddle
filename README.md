@@ -1,6 +1,7 @@
-# Waddle
+# waddle
+snow tracker for powder days, and in search of the epic snowday
 
-Snow forecasts for ski resorts worldwide — https://waddlesnow.com
+https://waddlesnow.com
 
 Static site (GitHub Pages). Forecasts come through Waddle's shared server (Supabase) from Open-Meteo.
 Ski areas, lifts and runs: © OpenStreetMap contributors, OpenSkiMap (Open Database License).
