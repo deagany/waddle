@@ -9,11 +9,12 @@
     /* Opening position: last map view, favorites, home, the device's location if already allowed, then the closest
        ski region for the device's time zone. Never moves the map after someone has touched it. */
     startView() {
+      if (!M.proj) { M.waiting = () => this.startView(); return; }   // opened on another tab: decide when the map first shows
       const st = Store.data, v = st.mapView, done = () => { M.ready = true; M.saveView(); this.loadView(); this.mapSettled(); };
       if (v && isFinite(v.lon) && isFinite(v.zu)) { M.jump(v.lon, v.lat, v.zu); this.startedBy = 'last view'; return done(); }
       const g = this.favGroups(); if (g.length) { this.fitGroup(g[0], true); this.startedBy = 'favorites'; return done(); }
       if (st.home) { M.jump(st.home.lon, st.home.lat, 26); this.startedBy = 'home'; return done(); }
-      const guess = this.guessPlace(); this.startedBy = 'region'; if (guess.region) M.fit(guess.region.box, { now: true, max: 60 }); else M.jump(guess.lon, guess.lat, 3); done();
+      const guess = this.guessPlace(); this.startedBy = 'region'; if (guess.region) M.fit(guess.region.box, { now: true, max: 200 }); else M.jump(guess.lon, guess.lat, 3); done();
       if (navigator.permissions && navigator.permissions.query) navigator.permissions.query({ name: 'geolocation' }).then(p => { if (p.state === 'granted') navigator.geolocation.getCurrentPosition(q => { if (M.touched) return; const n = SA.World.near(q.coords.latitude, q.coords.longitude, 600).map(o => o.r).filter(r => r.kind === 'alpine')[0]; if (n) M.flyTo(n.lon, n.lat, M.kOf(30)); }); }).catch(() => {});
     },
     // the ski region closest to the device's time zone, without asking for location
@@ -45,7 +46,7 @@
       if (r) { this.previewFill(); el.classList.add('on'); this.lift(); M.reveal(r); } else { el.classList.remove('on'); this.lift(); }
       this.render(); this.mapSettledSoon();
     },
-    lift() { const el = $('preview'); $('exbot').style.setProperty('--lift', S.sel && innerWidth < 900 ? el.offsetHeight + 'px' : '0px'); },
+    lift() { const el = $('preview'); $('exbot').style.setProperty('--lift', S.sel && innerWidth < 900 ? el.offsetHeight + 'px' : '0px'); $('exbot').classList.toggle('away', !!S.sel && innerWidth < 900 && el.offsetHeight > innerHeight * 0.45); },
     previewFill() {
       const r = SA.resortById[S.sel]; if (!r) return;
       const f = SA.info(r), fav = Store.data.favorites.includes(r.id), cmp = SA.Compare.has(r.id), L = SA.layer(), el = $('preview'), fl = SA.Adv.flag(r), big = el.classList.contains('big');
@@ -60,7 +61,7 @@
         ${this.others && this.others.length ? `<div class="chips scrollx" style="margin-top:8px"><span class="note" style="align-self:center">Also here</span>${this.others.slice(0, 8).map(o => `<button class="chip" data-sel="${o.id}">${esc(o.name)}</button>`).join('')}</div>` : ''}
         <div class="pv-more">${f ? '<canvas id="pv-scene" role="img" aria-label="Snow depth scene"></canvas>' : ''}${days}</div>
         <div class="pv-actions"><button class="btn" data-id="${r.id}">Open forecast</button><button class="btn quiet ${cmp ? 'on' : ''}" data-cmp="${r.id}" data-lbl="1" aria-pressed="${cmp}">${SA.icon('compare')}${cmp ? 'Comparing' : 'Compare'}</button></div>`;
-      if (el.dataset.h !== h) { const foc = document.activeElement && el.contains(document.activeElement) ? document.activeElement.className : null; el.dataset.h = h; el.innerHTML = h; if (foc) { const b = [...el.querySelectorAll('button')].find(x => x.className === foc); if (b) b.focus(); } requestAnimationFrame(() => this.lift()); }
+      if (el.dataset.h !== h) { const foc = document.activeElement && el.contains(document.activeElement) ? document.activeElement.tagName + document.activeElement.className : null; el.dataset.h = h; el.innerHTML = h; if (foc) { const b = [...el.querySelectorAll('h2,button')].find(x => x.tagName + x.className === foc); if (b) b.focus(); } requestAnimationFrame(() => this.lift()); }
     },
     sev(a) { const v = SA.Adv.SEV[a.stale ? 'unknown' : a.severity]; return `<span class="sevchip" style="background:${v.color};color:${v.ink}">${v.label}</span>`; },
     // new snow per local day for the next seven days
@@ -81,7 +82,7 @@
     /* ---------- the list alternative: hidden buttons that mirror the markers, and a visible list ---------- */
     mapSettledSoon() { clearTimeout(this.setT); this.setT = setTimeout(() => this.mapSettled(), 300); },
     mapSettled() {
-      if (S.view !== 'explore' || !M.hits) return; const el = $('markerlist'); if (el.contains(document.activeElement)) return;
+      if (S.view !== 'explore' || !M.hits || !M.proj) return; const el = $('markerlist'); if (el.contains(document.activeElement)) return;
       const v = M.visible().slice(0, 60); this.nodes = v.map(h => h.node); this.nodesQ = M.lay;
       el.innerHTML = v.map((h, i) => `<li><button data-node="${i}">${esc(M.sayNode(h.node))}</button></li>`).join('');
     },
@@ -108,7 +109,7 @@
       $('lay-season').checked = !!st.season; $('lay-night').checked = !!st.night;
     },
     dataInfo() {
-      const n = SA.RESORTS.length, live = Object.keys(Data.mid).length, vis = SA.RESORTS.filter(r => { const [x, y] = M.screen(r); return x > 0 && y > 0 && x < M.W && y < M.H; }).length, m = SA.RESORTS.filter(r => SA.passes(r, SA.info(r))).length, N = SA.Net;
+      const n = SA.RESORTS.length, live = Object.keys(Data.mid).length, vis = !M.proj ? 0 : SA.RESORTS.filter(r => { const [x, y] = M.screen(r); return x > 0 && y > 0 && x < M.W && y < M.H; }).length, m = SA.RESORTS.filter(r => SA.passes(r, SA.info(r))).length, N = SA.Net;
       const kv = [['Ski areas in the directory', n.toLocaleString()], ['With a forecast loaded now', live.toLocaleString()], ['In the current map view', vis.toLocaleString()], ['Matching your filters', m.toLocaleString()], ['Forecast updated', Data.status.fetchedAt ? this.ago(Data.status.fetchedAt) : 'Not yet'], ['Forecast service', SA.Providers.active.name], ['Requests this visit', N.requests + ' (' + N.locations + ' resort lookups)'], ['Served from this device', N.cacheHits.toLocaleString()], ['Duplicate requests avoided', N.deduped.toLocaleString()]];
       $('datainfo').innerHTML = `<dl class="kv">${kv.map(([k, v]) => `<dt>${k}</dt><dd class="num">${esc(String(v))}</dd>`).join('')}</dl><p class="note">Forecasts load for your favorites, resorts you open, and the largest resorts in view when you zoom in. A resort without a loaded forecast shows no number; it does not mean no snow. ${esc(SA.Providers.active.attribution)}.</p>`;
       $('dlg-data').showModal();
@@ -140,7 +141,7 @@
       const ml = $('markerlist');
       ml.addEventListener('focusin', e => { const nd = this.nodes[+e.target.dataset.node]; if (nd) { M.focusId = nd.r.id; this.render(); } }); ml.addEventListener('focusout', () => { M.focusId = null; this.render(); });
       ml.addEventListener('click', e => { const b = e.target.closest('[data-node]'); if (!b) return; e.stopPropagation(); const nd = this.nodes[+b.dataset.node]; b.blur(); M.open(nd); if (nd.kind !== 'cluster') { const h = $('preview').querySelector('h2'); if (h) h.focus(); } });
-      window.addEventListener('online', () => { if (this.ready) this.load(false); }); window.addEventListener('offline', () => this.status());
+      window.addEventListener('online', () => { this.tried = null; if (this.ready) { this.load(false); this.refreshLists(); } }); window.addEventListener('offline', () => this.status());
     },
   });
 })(window.SA);

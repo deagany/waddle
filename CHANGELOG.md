@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.05 — 2026-12-22 (not deployed)
+
+UI/UX overhaul. Details and test results: `docs/v0.05-report.md`.
+
+- **Design system:** one set of tokens for light and dark, one icon style, one mountain icon used in navigation, lists and on the map.
+- **Map:** simplified terrain with contour lines; count circles, mountain icons and value pills by zoom, never overlapping; six layers; opens on your favorites, home or nearest ski region; region switcher; resort list as an alternative to the map.
+- **Discover:** new tab replacing the Where to ride button. World, Near me or Favorites, by continent, country, state or ski region, with six rankings and a plain statement of how many resorts were ranked.
+- **Forecast:** new order, scene redrawn with the Alpine Asset Pack, condition cards with sources, ride score broken into parts. Tap the scene for the backflip.
+- **Compare:** sticky names, best value marked, differences only, suggested and nearby resorts.
+- **Favorites:** cards, sorting, overview map, and only the sections that have something in them.
+- **Speed and data:** the page is a third of its former size; start-up asks for your own resorts instead of 144; older forecasts show while new ones load and when offline.
+- **Fixed:** links straight to another tab, Forecast screen wider than the phone, repeated layout of off-screen scenes.
+- **Source:** the app is now built from `src/` with `node build.mjs`.
+
+
 ## 0.04.1 — 2026-12-21 (preview)
 
 Resort comparison, worldwide coverage and data optimization. Published at /waddle-next; /waddle stays on 0.02.

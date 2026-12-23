@@ -41,9 +41,9 @@
       if (this.lastDay != null && day !== this.lastDay) SA.haptic(6);
       this.lastDay = day;
     },
-    open(r) {
+    open(r, auto) {   // auto: reopened at start-up, which does not count as viewing it
       this.r = r; this.err = null; Scene.cam = null; Scene.parts.length = 0;
-      Store.set('last', r.id); Store.set('recent', [r.id].concat((Store.data.recent || []).filter(x => x !== r.id)).slice(0, 12));
+      if (!auto) Store.set('last', r.id); if (!auto) Store.set('recent', [r.id].concat((Store.data.recent || []).filter(x => x !== r.id)).slice(0, 12));
       const cb = $('fc-cmp'); if (cb) { const on = SA.Compare.has(r.id); cb.classList.toggle('on', on); cb.setAttribute('aria-pressed', on); }
       $('fc').hidden = false; $('fc-empty').hidden = true;
       $('fc-name').querySelector('h1').textContent = r.name;

@@ -209,7 +209,7 @@
         band(D, look.body, true);
         // deeper tone with a soft wavy edge
         const dz = Math.max(0, D - clamp(D * 0.45, 16, 60));
-        if (dz > 2) { ctx.fillStyle = look.deep; ctx.beginPath(); ctx.moveTo(0, Y(0)); ctx.lineTo(0, Y(dz)); for (let px = 0; px <= w; px += 10) ctx.lineTo(px, Y(dz + Math.sin(px / sc / 60 + 0.8) * Math.min(7, D * 0.06))); ctx.lineTo(w, Y(0)); ctx.closePath(); ctx.fill(); }
+        if (dz > 2) { ctx.fillStyle = look.deep; ctx.beginPath(); ctx.moveTo(0, Y(0)); ctx.lineTo(0, Y(dz)); for (let px = 0; px <= w + 10; px += 10) ctx.lineTo(px, Y(dz + Math.sin(px / sc / 60 + 0.8) * Math.min(7, D * 0.06))); ctx.lineTo(w, Y(0)); ctx.closePath(); ctx.fill(); }
         // new snow since now sits on top in a brighter tone
         if (!st.isNow && D > Dn + 0.5) { ctx.save(); ctx.beginPath(); ctx.rect(0, Y(D + 40), w, Y(Dn) - Y(D + 40)); ctx.clip(); band(D, '#ffffff', true); ctx.restore(); }
         // bright top edge

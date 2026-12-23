@@ -324,6 +324,8 @@ A missing value shows as a dash. If the weather service cannot be reached, the a
 
 Model grid cells are several kilometres wide, so real slopes can differ from the model, snow depth most of all. Open-Meteo's free tier is for non-commercial use with daily call limits; check its terms before adding ads, subscriptions or heavy traffic.
 
+> **0.05:** the screens, map and build described here changed. Read `docs/design-system.md`, `docs/map-markers.md` and `docs/v0.05-report.md` first. The app is built from `src/` with `node build.mjs`; never edit `index.html` by hand.
+
 ## Code
 
 The app is plain JavaScript in six files that share one global object, `SA`, with d3 for the map projection and zoom and topojson-client for outlines. There is no framework.

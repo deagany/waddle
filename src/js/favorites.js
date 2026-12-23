@@ -33,7 +33,7 @@
         ${fresh.length || ended.length ? `<h2>Advisory changes</h2>${fresh.map(x => line(x, ' · new')).join('')}${ended.map(x => line(x, ' · no longer listed, which does not mean safe')).join('')}<div class="row" style="margin-top:8px"><button class="btn quiet" id="adv-seen">Mark as seen</button></div>` : ''}
         ${days.length ? `<h2>Powder days ahead</h2>${days.map(d => d.h).join('')}` : ''}
         ${st.alerts.length ? `<h2>Snowfall alerts</h2>${st.alerts.map(a => this.alertRow(a)).join('')}` : ''}`);
-      this.favMap(favs);
+      clearTimeout(this.favT); this.favT = setTimeout(() => this.favMap(), 60);
     },
     powderDays(favs) {
       const days = [];
@@ -53,7 +53,8 @@
       const c = $('favmap') && $('favmap').firstElementChild; if (!c) return; const w = c.clientWidth, h = c.clientHeight; if (!w) return;
       const g = this.favGroups()[0], key = [w, g.list.map(r => r.id), SA.isDark(), !!M.world.land50, !!M.world.ctx].join(); if (c.dataset.k === key) return; c.dataset.k = key;
       const dpr = Math.min(2, devicePixelRatio || 1); c.width = w * dpr; c.height = h * dpr; const ctx = c.getContext('2d'), pal = SA.isDark() ? { sea: '#10264a', land: '#293659', line: 'rgba(170,181,212,.4)', surf: '#171d40', ink: '#f5f7ff', mtn: '#7f97dc', cap: '#eaf7ff' } : { sea: '#b9dff5', land: '#e5ebf5', line: 'rgba(72,88,128,.4)', surf: '#fff', ink: '#151d3b', mtn: '#4a66b0', cap: '#fff' };
-      ctx.scale(dpr, dpr); const lon = d3.mean(g.list, r => r.lon), lat = d3.mean(g.list, r => r.lat), sp = Math.max(1.6, d3.max(g.list, r => Math.max(Math.abs(r.lon - lon) * 2.6, Math.abs(r.lat - lat) * 7))), pr = d3.geoMercator().center([lon, lat]).scale(w / (sp * Math.PI / 180)).translate([w / 2, h / 2]).clipExtent([[-20, -20], [w + 20, h + 20]]), gp = d3.geoPath(pr, ctx), W = M.world;
+      ctx.scale(dpr, dpr); const my = v => Math.log(Math.tan(Math.PI / 4 + v * Math.PI / 360)), cy = (my(d3.max(g.list, r => r.lat)) + my(d3.min(g.list, r => r.lat))) / 2, cx = (d3.max(g.list, r => r.lon) + d3.min(g.list, r => r.lon)) / 2, clat = (Math.atan(Math.exp(cy)) - Math.PI / 4) * 360 / Math.PI,
+        dx = (d3.max(g.list, r => r.lon) - cx) * Math.PI / 180, dy = my(d3.max(g.list, r => r.lat)) - cy, sc = Math.min(20000, (w / 2 - 34) / Math.max(dx, 1e-4), (h / 2 - 20) / Math.max(dy, 1e-4)), pr = d3.geoMercator().center([cx, clat]).scale(sc).translate([w / 2, h / 2]).clipExtent([[-20, -20], [w + 20, h + 20]]), gp = d3.geoPath(pr, ctx), W = M.world;
       ctx.fillStyle = pal.sea; ctx.fillRect(0, 0, w, h); const land = W.land50 || W.land; if (land) { ctx.beginPath(); gp(land); ctx.fillStyle = pal.land; ctx.fill(); }
       if (W.ctx) { ctx.fillStyle = pal.sea; for (const [, , rings] of W.ctx.lakes) { const p = pr(rings[0][0]); if (!p || p[0] < -60 || p[0] > w + 60 || p[1] < -60 || p[1] > h + 60) continue; ctx.beginPath(); rings[0].forEach((q, i) => { const a = pr(q); i ? ctx.lineTo(a[0], a[1]) : ctx.moveTo(a[0], a[1]); }); ctx.fill(); } }
       ctx.lineWidth = 1; ctx.strokeStyle = pal.line; if (W.states) { ctx.setLineDash([3, 4]); ctx.beginPath(); gp(W.states); ctx.stroke(); ctx.setLineDash([]); } const b = W.borders50 || W.borders; if (b) { ctx.beginPath(); gp(b); ctx.stroke(); }

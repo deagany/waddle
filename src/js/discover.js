@@ -3,7 +3,7 @@
   'use strict';
   const { Snow, Data, Store, U, HOUR, esc } = SA, S = SA.S, $ = id => document.getElementById(id);
   const { TYPES, STYLES, ix, at, nearest, sum } = Snow, POWDER = SA.POWDER;
-  const PINK = '<g class="far"><path d="M150 190 262 62Q276 48 290 62L336 112 352 98Q362 90 372 98L420 150V190Z"/></g><path class="cap" d="M240 87 262 62Q276 48 290 62L311 85 296 80 284 92 270 78 256 94Z"/><path class="near" d="M0 176Q110 150 230 168T400 158V190H0Z"/>';
+  const PINK = '<g class="far"><path d="M150 190 262 62Q276 48 290 62L336 112 352 98Q362 90 372 98L420 150V190Z"/></g><path class="cap" d="M240 87 262 62Q276 48 290 62L311 85 296 80 284 92 270 78 256 94Z"/><path class="near" d="M-2400 176H0Q110 150 230 168T400 158V190H0Z"/>';
   const penguin = () => `<svg viewBox="-8 0 112 102" aria-hidden="true"><path d="M12 94q9-15 26-6q12 11-4 11H18q-8 0-6-5M56 94q9-15 26-6q12 11-4 11H62q-8 0-6-5" fill="#ffac33"/><path d="M14 60Q16 3 50 3T86 60Q90 95 50 95T14 60" fill="#1b2a5c"/><path d="M22 61Q17 8 50 23Q83 8 78 61Q77 90 50 90T22 61" fill="#eef3ff"/><circle cx="38" cy="32" r="4" fill="#101e47"/><circle cx="62" cy="32" r="4" fill="#101e47"/><circle cx="39" cy="31" r="1.2" fill="#fff"/><circle cx="63" cy="31" r="1.2" fill="#fff"/><path d="M42 39Q50 31 58 39L50 44Z" fill="#ffac33"/><path d="M19 49Q-5 72 7 78Q21 75 25 52M81 49Q105 72 93 78Q79 75 75 52" fill="#1b2a5c"/><path d="M78 45L99 67L86 76L68 51" fill="#e9393f"/><path d="M16 42Q50 52 84 42Q94 48 84 57Q50 66 16 57Q6 48 16 42" fill="#ff5b4a"/></svg>`;
   SA.penguinSVG = penguin;
   /* Powder index: how the surface rides (wind and visibility included), plus fresh depth and cold that keeps it dry. */
@@ -42,7 +42,7 @@
     loadPool(pool) {
       const T = this.tried = this.tried || new Set(), st = Store.data;
       const want = (st.discScope === 'world' && !st.discArea ? SA.RESORTS.filter(r => r.curated) : pool.slice().sort((a, b) => b.size - a.size).slice(0, 40)).filter(r => !T.has(r.id) && !Data.series(r.id) && !Data.inflight[r.id]);
-      if (want.length) { want.forEach(r => T.add(r.id)); Data.loadOverview(want).then(() => want.forEach(r => { if (!Data.mid[r.id]) T.delete(r.id); })); }
+      if (want.length) { want.forEach(r => T.add(r.id)); Data.loadOverview(want); }   // a failed request is not repeated by itself; Try again and coming back online reset this
       return want.length;
     },
     rankRow(o, i) {
@@ -65,7 +65,7 @@
       const where = scope === 'favs' ? 'your favorites' : scope === 'near' ? 'resorts within ' + U.dist(st.discKm) : this.areaName();
       const skel = '<ol class="rank">' + '<li><div style="flex:1;padding:14px 0"><span class="skel" style="width:52%"></span><span class="skel" style="width:34%;margin-top:8px;height:.8em"></span></div></li>'.repeat(6) + '</ol>';
       set(`${scope === 'world' ? `<div class="sort"><label class="sr" for="disc-area">Area</label><select id="disc-area" style="flex:1">${this.areaOptions()}</select></div>` : scope === 'near' ? `<div class="sort"><label class="sr" for="disc-km">Distance</label><select id="disc-km" style="flex:1">${[161, 322, 483, 805].map(k => `<option value="${k}" ${k === st.discKm ? 'selected' : ''}>Within ${U.dist(k)} of ${esc(st.home.label.replace('your location', 'you'))}</option>`).join('')}</select></div>` : ''}
-        ${bet ? `<button class="hero" data-id="${bet.r.id}" style="margin-top:12px"><svg class="sc" viewBox="0 0 400 190" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${PINK}</svg><span class="pg">${penguin()}</span><small>Best bet for ${new Date(bet.t + bet.s.utcOffset * 1000).toLocaleDateString(undefined, { weekday: 'long', timeZone: 'UTC' })} morning</small><b>${esc(bet.r.name)}</b><p>${bet.ty ? TYPES[bet.ty].label : ''}${bet.snow >= 1 ? ', ' + U.snow(bet.snow) + ' new by morning' : ''}. Ride score ${bet.sc}.</p></button>` : ''}
+        ${bet ? `<button class="hero" data-id="${bet.r.id}" style="margin-top:12px"><svg class="sc" viewBox="0 0 400 190" preserveAspectRatio="xMaxYMax meet" aria-hidden="true">${PINK}</svg><span class="pg">${penguin()}</span><small>Best bet for ${new Date(bet.t + bet.s.utcOffset * 1000).toLocaleDateString(undefined, { weekday: 'long', timeZone: 'UTC' })} morning</small><b>${esc(bet.r.name)}</b><p>${bet.ty ? TYPES[bet.ty].label : ''}${bet.snow >= 1 ? ', ' + U.snow(bet.snow) + ' new by morning' : ''}. Ride score ${bet.sc}.</p></button>` : ''}
         <div class="chips scrollx" role="group" aria-label="Ranking" style="margin-top:14px">${Object.entries(CATS).map(([k, c]) => `<button class="chip ${k === cat ? 'on' : ''}" data-cat="${k}" aria-pressed="${k === cat}">${c.label}</button>`).join('')}</div>
         ${C.win ? `<div class="seg" style="margin-top:10px" role="group" aria-label="Time">${C.win[1].map(([h, l]) => `<button data-dw="${h}" class="${h === st[C.win[0]] ? 'on' : ''}" aria-pressed="${h === st[C.win[0]]}">${l}</button>`).join('')}</div>` : ''}
         <h2 class="sr">${C.label} in ${esc(where)}</h2>

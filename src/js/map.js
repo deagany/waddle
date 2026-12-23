@@ -240,8 +240,9 @@
       this.zoom.scaleExtent([this.kMin, 2.4e6 / W]).extent([[0, 0], [W, H]]).translateExtent([[0, this.wy0 + W * 0.1], [W, this.wy0 + W * 0.82]]);
       this.locate(); this.build(); this.layouts.clear(); this.lay = null;
       const v = view || { lon: -100, lat: 42, zu: 2 }; this.jump(v.lon, v.lat, v.zu);
+      if (this.waiting) { const f = this.waiting; this.waiting = null; f(); }
     },
-    locate() { SA.RESORTS.forEach(r => { r._p = this.proj([r.lon, r.lat]); }); },
+    locate() { if (this.proj) SA.RESORTS.forEach(r => { r._p = this.proj([r.lon, r.lat]); }); },
     view() { const p = this.proj.invert([(this.W / 2 - this.tf.x) / this.tf.k, (this.H / 2 - this.tf.y) / this.tf.k]); return { lon: +p[0].toFixed(4), lat: +p[1].toFixed(4), zu: +this.zu().toFixed(3) }; },
     saveView() { if (this.ready && !this.quiet) Store.set('mapView', this.view()); },
     kOf(zu) { return Math.max(this.kMin, Math.min(2.4e6 / this.W, zu * 1000 / this.W)); },
@@ -250,7 +251,7 @@
     go(t, ms) { d3.select(this.canvas).interrupt().transition().duration(reduced() ? 0 : ms || 600).call(this.zoom.transform, t); },
     flyTo(lon, lat, k) { this.go(this.tfFor(lon, lat, k)); },
     // free area of the map, clear of the search bar, controls and the bottom sheet
-    safe() { const land = this.H < 420, sh = document.getElementById('preview'), up = S.sel && this.W < 900 ? Math.min(sh.offsetHeight, this.H * 0.6) : 0; return { l: 48, r: 66, t: land ? 60 : 130, b: Math.max(66, up + 60) }; },
+    safe() { const land = this.H < 420, sh = document.getElementById('preview'), up = S.sel && this.W < 900 ? Math.min(sh.offsetHeight, this.H * 0.6) : 0; if (land) return { l: Math.min(440, this.W * 0.5), r: 60, t: 28, b: 66 }; return { l: 48, r: 66, t: 130, b: Math.max(66, up + 60) }; },
     /* Fit a set of resorts (or a [w,s,e,n] box) into the free area. */
     fit(list, opt = {}) {
       let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; const add = p => { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); };
@@ -385,7 +386,7 @@
         if (it.sel || (it.fav && level === 3)) name(nd);          // these keep their name: reserve it before lower-priority markers arrive
       }
       // 3. crowded spots become count circles; selected and favorite resorts always keep their own marker
-      for (const nd of nodes) if (nd.more && !nd.it.sel && !(nd.it.fav && level > 1) && (level < 3 || nd.more > 3 || nd.kind === 'icon')) { nd.kind = 'cluster'; const n = nd.members.length; nd.w = nd.h = level === 1 ? Math.min(48, 30 + Math.log2(n) * 2.6) : Math.min(38, 30 + Math.log2(n) * 1.4); nd.favs = nd.members.some(r => favs.has(r.id)); }
+      for (const nd of nodes) if (nd.more && !nd.it.sel && !(nd.it.fav && level === 3) && (level < 3 || nd.more > 3 || nd.kind === 'icon')) { nd.kind = 'cluster'; const n = nd.members.length; nd.w = nd.h = level === 1 ? Math.min(48, 30 + Math.log2(n) * 2.6) : Math.min(38, 30 + Math.log2(n) * 1.4); nd.favs = nd.members.some(r => favs.has(r.id)); }
       // 4. resort names where there is room, then geographic names, which always yield
       const labels = [], put2 = (list, o, x, y, w, h) => { const b = box(x, y, w, h); if (clash(b)) return false; put(b); o.x = x / K; o.y = y / K; list.push(o); return true; };
       for (const nd of nodes) {
@@ -455,7 +456,7 @@
         if (sel) { ring(38, 38); ctx.fillStyle = ICE; ctx.fill(); }
         ctx.save(); ctx.translate(x - 13, y - 13.8); ctx.scale(26 / 24, 26 / 24); ctx.strokeStyle = pal.surf; ctx.lineWidth = 5; ctx.stroke(BODY); ctx.restore();
         this.mountain(ctx, x, y, 26, pal, !it.rd);
-        if (it.fav) this.starAt(ctx, x + 9, y - 8, 4.8, pal.star, pal.surf); else if (it.warn) this.warnAt(ctx, x + 9, y + 6, pal[it.warn.severity === 'critical' ? 'critical' : 'caution'], NAVY);
+        if (it.fav) this.starAt(ctx, x + (nd.more ? -9 : 9), y - 8, 4.8, pal.star, pal.surf); else if (it.warn) this.warnAt(ctx, x + 9, y + 6, pal[it.warn.severity === 'critical' ? 'critical' : 'caution'], NAVY);
       } else {
         const w = nd.w, h = nd.h; ring(w, h); ctx.fillStyle = sel ? ICE : pal.surf; ctx.fill(); ctx.strokeStyle = sel ? '#ffffff' : pal.surfLine; ctx.lineWidth = sel ? 2 : 1.2; ctx.stroke();
         let cx = x - w / 2 + 19; this.mountain(ctx, cx, y, 20, sel ? { mtn: '#24407f', cap: '#ffffff' } : pal); cx += 13;

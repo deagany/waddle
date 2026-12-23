@@ -33,6 +33,7 @@
         }
         if (list.length < 100) throw new Error('directory too small');
         SA.RESORTS = list; SA.resortById = Object.fromEntries(list.map(r => [r.id, r]));
+        if (SA.Map && SA.Map.proj) { SA.Map.locate(); SA.Map.invalidate(); }   // position the new list before the next frame
         this.meta = { generated: j.generated, license: j.license, upstream: j.upstream, count: list.length };
         this.state = 'world';
       } catch (e) {

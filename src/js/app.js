@@ -41,7 +41,7 @@
       await Promise.all([SA.Cache.open(), SA.World.load()]);
       M.locate(); M.invalidate(); this.ready = true;
       const last = SA.resortById[Store.data.last] || SA.resortById[Store.data.favorites[0]];
-      if (last) F.open(last);
+      if (last) F.open(last, true);
       this.route(); this.startView(); this.credit(); this.homePicker();
       this.load(false).then(() => this.loadAdvisories());
       setInterval(() => this.tick(), 60e3);
@@ -59,7 +59,7 @@
       return [...ids].map(id => SA.resortById[id]).filter(Boolean);
     },
     load(force) { return Data.loadOverview(this.priority(), force); },
-    loadPopular() { return Data.loadOverview(SA.RESORTS.filter(r => r.curated)); },
+    loadPopular() { if (this.popAt && Date.now() - this.popAt < 60e3) return; this.popAt = Date.now(); return Data.loadOverview(SA.RESORTS.filter(r => r.curated)); },
     /* When zoomed to a region: the largest visible resorts without a forecast (at most 40), 500 ms after the map
        stops moving; a newer view cancels the queued part of an older one. */
     loadView() {
@@ -133,9 +133,13 @@
       if (first) return;
       if (S.view === 'forecast' && !F.r) this.emptyForecast();
       if (S.view !== 'forecast') this.pause();
-      if (S.view === 'compare') { SA.Compare.load(); SA.Compare.build(); }
       this.compareTray();
-      this.buildLists(); this.render();
+      // let the tab itself paint first, then fill it, so a tap always answers at once
+      const v0 = S.view; requestAnimationFrame(() => setTimeout(() => {
+        if (S.view !== v0) return;
+        if (v0 === 'compare') { SA.Compare.load(); SA.Compare.build(); }
+        this.buildLists(); this.render();
+      }, 0));
     },
     openResort(id) {
       const r = SA.resortById[id]; if (!r) return;
@@ -249,7 +253,7 @@
         h = `<b>${why}</b> ${n ? (st.stale ? 'You are seeing the last saved forecast, from ' + this.ago(st.fetchedAt) + '.' : 'Some forecasts did not load.') : 'No snow numbers are shown until it works again.'}<br><button class="btn quiet" id="retry">Try again</button>`;
       }
       if (up.textContent !== t) up.textContent = t;
-      el.hidden = !h; if (el.dataset.h !== h) { el.dataset.h = h; el.innerHTML = h; const b = $('retry'); if (b) b.onclick = () => { this.load(true); if (F.r) F.load(true); }; }
+      el.hidden = !h; if (el.dataset.h !== h) { el.dataset.h = h; el.innerHTML = h; const b = $('retry'); if (b) b.onclick = () => { this.tried = null; if (S.view === 'discover') this.discover(); this.load(true); if (F.r) F.load(true); }; }
     },
 
     /* ---------- lists ---------- */
