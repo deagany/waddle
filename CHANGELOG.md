@@ -8,6 +8,7 @@ UI/UX overhaul. Details and test results: `docs/v0.05-report.md`.
 - **Map:** simplified terrain with contour lines; count circles, mountain icons and value pills by zoom, never overlapping; six layers; opens on your favorites, home or nearest ski region; region switcher; resort list as an alternative to the map.
 - **Discover:** new tab replacing the Where to ride button. World, Near me or Favorites, by continent, country, state or ski region, with six rankings and a plain statement of how many resorts were ranked.
 - **Forecast:** new order, scene redrawn with the Alpine Asset Pack, condition cards with sources, ride score broken into parts. Tap the scene for the backflip.
+- **Tree:** rebuilt to the concept sheets: about three riders tall, narrower tiers, visible trunk, snow bands with a green fringe, tip in view in deep snow.
 - **Compare:** sticky names, best value marked, differences only, suggested and nearby resorts.
 - **Favorites:** cards, sorting, overview map, and only the sections that have something in them.
 - **Speed and data:** the page is a third of its former size; start-up asks for your own resorts instead of 144; older forecasts show while new ones load and when offline.

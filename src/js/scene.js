@@ -9,22 +9,23 @@
   const lerp = (a, b, f) => a + (b - a) * f;
   const mixc = (a, b, f) => d3.interpolateRgb(a, b)(clamp(f, 0, 1));
 
-  const TREE_H = 2000;          // cm
+  const TREE_H = 555;           // cm, about three riders tall as in the concept sheets
   const PERSON_H = 180;         // cm
   const GROUND_MARGIN = 16;     // cm of earth shown under the ground line in the default view
-  const HEADROOM = 225;         // cm kept above the snow surface: the rider plus a board held overhead
+  const HEADROOM = 225;         // cm kept above the snow surface: the rider and some sky
+  const DEEP_HEADROOM = 325;    // in deep snow, enough to bring the tree's tip into view
   const PENGUIN_SCALE = 1;      // the penguin is about 48 cm tall, a quarter of the rider's height
 
   /* ---------- camera ---------- */
   // Returns the view for a snow surface at `hi` cm: pan first, zoom out only when needed.
   function cameraFor(hi, minViewH) {
     // Default: a tight view, the rider about two thirds of the frame. Zoom out just enough to keep both the
-    // ground and the rider's head in view up to 6 m of snow, then pan; zoom out again to reveal the tree top.
+    // ground and the rider's head in view up to 6 m of snow, then pan.
     const d = Math.max(0, hi || 0);
-    let viewH = clamp(d + GROUND_MARGIN + HEADROOM, 280, 841);
-    if (d > 1200) viewH = Math.min(2700, 841 + (d - 1200) * 0.8);
+    const room = lerp(HEADROOM, DEEP_HEADROOM, clamp((d - 110) / 120, 0, 1));
+    let viewH = clamp(d + GROUND_MARGIN + room, 280, 941);
     if (minViewH) viewH = Math.max(viewH, minViewH);   // tall, narrow frames: keep tree, rider, penguin and ruler side by side
-    const y0 = Math.max(-GROUND_MARGIN, d + HEADROOM - viewH);
+    const y0 = Math.max(-GROUND_MARGIN, d + room - viewH);
     return { y0, viewH };
   }
   // Tick spacing (cm) for the ruler, by view height and unit system.
@@ -64,7 +65,13 @@
   const SKY = { Dawn: ['#695599', '#ffb6af'], Morning: ['#42afff', '#ffffdd'], Day: ['#008fea', '#a9eeff'], Sunset: ['#9253be', '#ffac73'], Dusk: ['#373486', '#fc89a3'], Night: ['#080f45', '#556de1'] };
   const PEAKS = 'M0 301L73 222L131 246L234 138L308 203L331 187L420 264V520H0Z', PEAKS_S = 'M130 247L234 138L203 213L202 191L174 231L184 205Z M234 138L308 203L259 180L270 198Z M302 211L331 187L366 217L330 201L316 220Z',
     FRONT = 'M0 320L124 212L216 288L365 217L420 229V520H0Z', FRONT_S = 'M0 346L124 212L91 281L98 249Z M124 212L168 249L137 233Z M310 244L365 217L420 229L368 228L354 245L354 233Z', HILL = 'M0 275Q147 319 239 250Q320 211 420 241V520H0Z', HILL2 = 'M0 301Q217 377 420 310V520H0Z', PINE = 'M0-64L-12-28H-6L-22 0H22L6-28H12Z';
-  const TIER = 'M0-158Q-68-61-155-16Q-177 2-133 0Q-94-2-64-18Q0 22 64-18Q103 6 150 0Q173-4 154-16Q68-61 0-158', TIER_S = 'M0-100Q-72-61-155-16Q-177 3-133 0Q-94-2-64-18Q0 22 64-18Q103 6 150 0Q173-4 154-16Q70-60 0-100', TOP_S = 'M0-158Q-34-112-96-64Q-53-53 0-79Q53-53 96-64Q34-112 0-158';
+  // One tier of the conifer, 320 wide and about 170 tall: a peak, sweeping sides, drooping rounded tips, scalloped hem.
+  const TIER = 'M0-150C24-92 78-52 146-32C168-25 172-6 150-2C132 1 116-4 100-15C88 6 58 12 34-6C24-14 10-26-8-44C-20-22-34-10-52-6C-72-2-88-8-98-20C-112-4-130 2-150-1C-172-5-168-25-146-32C-78-52-24-92 0-150Z';
+  /* Snow lying on a tier's hem, leaving a green fringe below. l is the load, 0 to 1: a thin lip, then a deep blanket. */
+  const tierSnow = l => {
+    const f = v => v.toFixed(0), top = -64 - 86 * l * l, side = -40 - 14 * l, th = 0.45 + 0.55 * l, up = v => f(-34 + (v + 34) * th);
+    return `M0 ${f(top)}C20 ${f(lerp(-56, -98, l * l))} 78 ${f(side)} 146-34C166-28 168-16 150-13C134-11 118 ${up(-16)} 101 ${up(-29)}C88 ${up(-9)} 60 ${up(-3)} 36 ${up(-20)}C24 ${up(-29)} 10-40-8-56C-20-37-34 ${up(-24)}-52 ${up(-20)}C-72 ${up(-16)}-86 ${up(-22)}-98-33C-114 ${up(-17)}-132-11-150-13C-168-16-166-28-146-34C-78 ${f(side)}-20 ${f(lerp(-56, -98, l * l))} 0 ${f(top)}Z`.replace(/(\d)-/g, '$1 -');
+  };
   const BOARD = 'M0 13Q0 0 14 0H146Q160 0 160 13Q160 24 146 24H14Q0 24 0 13', BOARD_M = 'M46 0H66L79 12L90 4L115 24H95L89 18L77 24Z';
   const fillG = (ctx, d, c, y0, y1) => { if (Array.isArray(c)) { const g = ctx.createLinearGradient(0, y0, 0, y1); g.addColorStop(0, c[0]); g.addColorStop(1, c[1]); ctx.fillStyle = g; } else ctx.fillStyle = c; ctx.fill(P(d)); };
   const dot = (ctx, x, y, r, c) => { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); };
@@ -123,10 +130,11 @@
       this.sky(ctx, w, h, st, day, t, Y(Math.max(0, D)));
       const trick = this.trickAt == null || still ? -1 : (time - this.trickAt) / 1000; if (trick > 9 || still) this.trickAt = null;
       if (trick >= 0) this.flip(ctx, trick);
-      this.tree(ctx, X, Y, sc, w, st, sway, day);
       // world x of the characters: the snowboarder stands a little right of centre, clear of the branches
       const rulerW = st.compact ? 30 : 58;
       const bx = clamp((w * 0.46) / sc, 120, Math.max(120, (w - rulerW) / sc - 172));
+      const tx = Math.max(st.compact ? 10 : 22, bx - 178), deep = Math.max(D, Dn, st.camDepth || 0);   // the tree stands just behind the rider's shoulder
+      this.tree(ctx, X, Y, sc, tx, Math.max(TREE_H, deep + 165), st, sway);
       const bump = x => look.bump * (Math.sin(x / 55) * 0.6 + Math.sin(x / 23 + 1.7) * 0.4) * clamp((w - rulerW - 20 - X(x)) / 60, 0, 1);
       this.snowpack(ctx, X, Y, sc, w, h, st, D, Dn, look, bump, t);
       const surf = x => Math.max(0, D) + (D >= 1 ? bump(x) : 0);
@@ -176,26 +184,23 @@
     },
 
     /* ---------- tree: fixed to the ground, never moves with the snow ---------- */
-    tiers() {
-      if (this._tiers) return this._tiers;
-      const out = [], N = 14;
-      for (let k = 0; k < N; k++) out.push({ y: 205 + k * 128 - k * k * 0.6, R: 255 * Math.pow(1 - k / N, 0.8) + 28, k });
-      return (this._tiers = out);
+    // six and a half metres at most: tiers get narrower and closer together towards the tip
+    tiers(H) {
+      if (this._tiers && this._tiers.H === H) return this._tiers;
+      const out = [], N = 7, base = 52; for (let k = 0; k < N; k++) { const u = k / (N - 1), y = base + (H - 122 - base) * (u * 1.08 - u * u * 0.08); out.push({ y, R: 166 * Math.pow(1 - u * 0.78, 0.92), tall: lerp(158, 122, u), flip: k % 2 ? -1 : 1, k }); }
+      out.H = H; return (this._tiers = out);
     },
-    tree(ctx, X, Y, sc, w, st, sway) {
-      const x0 = 14, tiers = this.tiers();
-      ctx.save(); ctx.translate(X(x0), Y(0)); ctx.scale(sc * 2.7, sc * 1.6); fillG(ctx, 'M-15-180H15L24 3H-24Z', ['#3d2b40', '#6b4a57'], -140, 0); ctx.restore();
+    tree(ctx, X, Y, sc, x0, H, st, sway) {
+      const TRUNK = 'M-19-100H19C20-40 24-16 33 2H-33C-24-16-20-40-19-100Z';
+      ctx.save(); ctx.translate(X(x0), Y(0)); ctx.scale(sc, sc); fillG(ctx, TRUNK, ['#2a1a24', '#6b4038'], -92, 0); ctx.globalAlpha *= 0.35; fillG(ctx, 'M-9-90C-9-40-10-20-14 1H-10C-6-20-5-40-5-90Z M9-90C9-40 11-20 16 1H12C7-20 5-40 5-90Z', '#1d0f18'); ctx.restore();
       // snow on the branches follows recent snowfall and thaw; it is a cue, not a gauge
-      const cold = st.T == null || st.T < 2, load = clamp((st.fresh || 0) / 26 + ((st.depth || 0) > 20 && cold ? 0.28 : 0), 0, 1) * (cold ? 1 : 0.35);
-      for (const { y, R, k } of tiers) {
-        if (Y(y - 60) < -10 || Y(y + 320) > Y(0) + 900) continue;
-        ctx.save(); ctx.translate(X(x0 + sway * k * 0.35), Y(y)); ctx.rotate(sway * 0.0016); ctx.scale(sc * R / 160, sc * 1.95);
-        fillG(ctx, TIER, ['#04453f', '#0a7a62'], -120, 2);
-        if (load > 0.04) { ctx.translate(0, -14); ctx.scale(1, load); fillG(ctx, TIER_S, ICEG, -90, 40); }
+      const cold = st.T == null || st.T < 2, load = Math.round(clamp((st.fresh || 0) / 26 + ((st.depth || 0) > 20 && cold ? 0.3 : 0), 0, 1) * (cold ? 1 : 0.35) * 10) / 10;
+      for (const { y, R, tall, flip, k } of this.tiers(H)) {
+        ctx.save(); ctx.translate(X(x0 + sway * k * 0.5), Y(y)); ctx.rotate(sway * 0.0016); ctx.scale(sc * R / 164 * flip, sc * tall / 150);
+        fillG(ctx, TIER, ['#032a22', '#11603f'], -112, 0);
+        if (load > 0.05) fillG(ctx, tierSnow(load), ICEG, -96, 30);
         ctx.restore();
       }
-      const top = tiers[tiers.length - 1];
-      if (load > 0.04 && Y(TREE_H + 40) > -40) { ctx.save(); ctx.translate(X(x0 + sway * 5), Y(top.y)); ctx.scale(sc * top.R / 110, sc * 1.95); fillG(ctx, TOP_S, ICEG, -158, -40); ctx.restore(); }
     },
 
     /* ---------- ground + snow layers ---------- */
