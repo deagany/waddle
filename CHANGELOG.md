@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.05 — 2026-12-22 (not deployed)
+## 0.05 — 2026-12-22
 
 UI/UX overhaul. Details and test results: `docs/v0.05-report.md`.
 
