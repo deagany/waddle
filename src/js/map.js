@@ -251,7 +251,7 @@
     go(t, ms) { d3.select(this.canvas).interrupt().transition().duration(reduced() ? 0 : ms || 600).call(this.zoom.transform, t); },
     flyTo(lon, lat, k) { this.go(this.tfFor(lon, lat, k)); },
     // free area of the map, clear of the search bar, controls and the bottom sheet
-    safe() { const land = this.H < 420, sh = document.getElementById('preview'), up = S.sel && this.W < 900 ? Math.min(sh.offsetHeight, this.H * 0.6) : 0; if (land) return { l: Math.min(440, this.W * 0.5), r: 60, t: 28, b: 66 }; return { l: 48, r: 66, t: 130, b: Math.max(66, up + 60) }; },
+    safe() { const land = this.H < 420, sh = document.getElementById('preview'), up = S.sel && this.W < 900 ? Math.min(sh.offsetHeight, this.H * 0.6) : 0; if (land) return { l: Math.min(440, this.W * 0.5), r: 60, t: 28, b: 66 }; return { l: 48, r: 66, t: 130, b: Math.max(92, up + 60) }; },
     /* Fit a set of resorts (or a [w,s,e,n] box) into the free area. */
     fit(list, opt = {}) {
       let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; const add = p => { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); };
