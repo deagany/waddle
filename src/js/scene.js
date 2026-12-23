@@ -133,7 +133,7 @@
       // world x of the characters: the snowboarder stands a little right of centre, clear of the branches
       const rulerW = st.compact ? 30 : 58;
       const bx = clamp((w * 0.46) / sc, 120, Math.max(120, (w - rulerW) / sc - 172));
-      const tx = Math.max(st.compact ? 10 : 22, bx - 178), deep = Math.max(D, Dn, st.camDepth || 0);   // the tree stands just behind the rider's shoulder
+      const tx = Math.max(st.compact ? 38 : 46, bx - 178), deep = Math.max(D, Dn, st.camDepth || 0);   // just behind the rider's shoulder, with the whole trunk in frame
       this.tree(ctx, X, Y, sc, tx, Math.max(TREE_H, deep + 165), st, sway);
       const bump = x => look.bump * (Math.sin(x / 55) * 0.6 + Math.sin(x / 23 + 1.7) * 0.4) * clamp((w - rulerW - 20 - X(x)) / 60, 0, 1);
       this.snowpack(ctx, X, Y, sc, w, h, st, D, Dn, look, bump, t);
@@ -187,12 +187,12 @@
     // six and a half metres at most: tiers get narrower and closer together towards the tip
     tiers(H) {
       if (this._tiers && this._tiers.H === H) return this._tiers;
-      const out = [], N = 7, base = 52; for (let k = 0; k < N; k++) { const u = k / (N - 1), y = base + (H - 122 - base) * (u * 1.08 - u * u * 0.08); out.push({ y, R: 166 * Math.pow(1 - u * 0.78, 0.92), tall: lerp(158, 122, u), flip: k % 2 ? -1 : 1, k }); }
+      const out = [], N = 7, base = 78; for (let k = 0; k < N; k++) { const u = k / (N - 1), y = base + (H - 122 - base) * (u * 1.08 - u * u * 0.08); out.push({ y, R: 166 * Math.pow(1 - u * 0.78, 0.92), tall: lerp(158, 122, u), flip: k % 2 ? -1 : 1, k }); }
       out.H = H; return (this._tiers = out);
     },
     tree(ctx, X, Y, sc, x0, H, st, sway) {
-      const TRUNK = 'M-19-100H19C20-40 24-16 33 2H-33C-24-16-20-40-19-100Z';
-      ctx.save(); ctx.translate(X(x0), Y(0)); ctx.scale(sc, sc); fillG(ctx, TRUNK, ['#2a1a24', '#6b4038'], -92, 0); ctx.globalAlpha *= 0.35; fillG(ctx, 'M-9-90C-9-40-10-20-14 1H-10C-6-20-5-40-5-90Z M9-90C9-40 11-20 16 1H12C7-20 5-40 5-90Z', '#1d0f18'); ctx.restore();
+      const TRUNK = 'M-14-190H14C18-70 23-18 33 2H-33C-23-18-18-70-14-190Z';
+      ctx.save(); ctx.translate(X(x0), Y(0)); ctx.scale(sc, sc); fillG(ctx, TRUNK, ['#2a1a24', '#6b4038'], -125, 0); ctx.globalAlpha *= 0.35; fillG(ctx, 'M-7-170C-8-60-10-20-14 1H-10C-6-20-4-60-4-170Z M7-170C8-60 11-20 16 1H12C7-20 4-60 4-170Z', '#1d0f18'); ctx.restore();
       // snow on the branches follows recent snowfall and thaw; it is a cue, not a gauge
       const cold = st.T == null || st.T < 2, load = Math.round(clamp((st.fresh || 0) / 26 + ((st.depth || 0) > 20 && cold ? 0.3 : 0), 0, 1) * (cold ? 1 : 0.35) * 10) / 10;
       for (const { y, R, tall, flip, k } of this.tiers(H)) {
